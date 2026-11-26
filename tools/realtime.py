@@ -165,7 +165,12 @@ def ratio(diag_path, race_out_path):
     """(whole-race ratio, worst lap, laps_measured, cars) for the leader, or (None, None, 0, 0) if not measurable.
 
     The first value is sim seconds over wall seconds across every measurable lap - the number to gate on; the worst
-    single lap is at the diag's 8 s resolution and only says whether one lap stalled."""
+    single lap is at the diag's 8 s resolution and only says whether one lap stalled.
+
+    KNOWN LIMITATION (v5, 26 Nov): the leader's crossings are rows where AC's lapCount went up; they are paired by ORDER with the
+    feed's lap events (Verve's own spline-based count). If the leader loses an AC lap (lapCount skips), the two lists differ by one
+    before that point; pairing from the END limits it to earlier laps. Hardening for later: pair by nearest time after the
+    first-motion anchoring instead of by order."""
     use_feed = not race_out_path or not os.path.exists(race_out_path)
     rows = _rows(diag_path)
     if len(rows) < 8:
@@ -198,17 +203,18 @@ def ratio(diag_path, race_out_path):
     # crossing only after the car has been seen in the first and second halves of the lap since the previous one
     # (the grid-before-the-line start at 0.998 -> 0.02 is not a lap), which is the same half-lap rule Verve's counter
     # and therefore the feed's lap events use, so the two lists pair by ORDER.
-    crossings, prev_sp, seen_lo, seen_hi = [], None, False, False
+    # (v5, 26 Nov) a crossing is a row where AC's own lapCount (the diag 'lap') went up: teleports across the line (lapCount unchanged) and
+    # set-backs never count, and short laps are not missed (the old > 0.85 -> < 0.15 spline window found 5 of 12 on BH Indy). See
+    # pc2/desk_prereg_20261126_realtime.md amendment 2.
+    crossings, prev_lap = [], None
     for r in rows:
         c = next((x for x in r["grid"] if x.get("i") == car), None)
-        if c is None:
+        if c is None or c.get("lap") is None:
             continue
-        sp = (c.get("spline") or 0) / 1000.0
-        if prev_sp is not None and prev_sp > 0.85 and sp < 0.15 and seen_lo and seen_hi:
-            crossings.append(r["t"]); seen_lo, seen_hi = False, False
-        if sp < 0.5: seen_lo = True
-        else: seen_hi = True
-        prev_sp = sp
+        lap = c["lap"]
+        if prev_lap is not None and lap > prev_lap:
+            crossings.append(r["t"])
+        prev_lap = lap
     events = [sim[k] for k in sorted(sim)]          # (lap time, sim clock) in order
     n = min(len(crossings), len(events))
     if n < MIN_LAPS:
