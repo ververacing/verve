@@ -143,6 +143,7 @@ local DEFAULTS = {
     rescueCrashed = true, -- (0.16.1, community ask; lib/recovery.lua R.NO_REPOSITION) off: Verve never moves, repairs or protects a crashed car. (0.16.8) kept in step with recoveryMode
     recoveryMode = 'reposition', -- (0.16.8, owner-approved) Crashed cars: 'drive' (drive back) | 'reposition' (put back on track, the default) | 'off'
     ghostRejoin = true,  -- (0.16.8) a rejoining AI car is ghosted (no collisions) for up to 5 s until clear
+    setupScreen = false, -- (0.16.9, owner yes 27 Nov) the compact Verve panel on AC's setup screen ([WINDOW_1], FLAGS SETUP); off: it shows a one-line note
     smarterDives = false, -- (0.16.2, lgate_follow 2026-11-03; lib/strategy.lua S.LUNGE_MAX_M) on: AI only dives from <=12 m (fewer hopeless lunges, tighter apex, a little more contact). off (default) = 0.16.1
 }
 local CORE = { 'humanVar', 'classPhys', 'racecraft', 'recovery', 'crashRepair', 'troubleSpots' }
@@ -165,6 +166,7 @@ local S = ac.storage({
     recoveryMode = 'reposition',
     ghostRejoin = true,
     smarterDives = false,
+    setupScreen = false,
     autosave = true, schema = 1,
 })
 -- settings migration: 0.12 made crash repair + trouble spots core (they were opt-in experiments; a day-long
@@ -847,6 +849,7 @@ local TIP = {
     recoveryMode = 'What Verve does with a crashed or stuck AI car. Reposition: it repairs the car and puts it back on the track (the default). Off: crashed cars are left to the game, as in stock AC.',
     ghostRejoin = 'A car rejoining after a crash passes through other cars for up to 5 seconds, until it is clear, so a rejoin cannot cause a second crash. The rejoining car\'s lap is marked invalid, which can affect its best lap.',
     strategy = 'Planned manoeuvres on top of the reactive racecraft, per class (a GT driver out-brakes, a formula driver sets it up on the straight, a stock car slingshots). On at any difficulty whenever this is ticked; each car\'s own pace decides how much of the playbook it uses (a Rookie never switchbacks, a Veteran does).',
+    setupScreen = 'Shows a compact Verve panel (the quick settings) on the setup screen before a race. Off by default: Verve\'s own window is not affected either way.',
     smarterDives = 'Smarter dives: the AI only dives up the inside from close behind, about two and a half car lengths, so fewer hopeless lunges and tighter lines at the apex. In our tests a little more contact overall. Off = today\'s behaviour.',
 }
 
@@ -984,6 +987,27 @@ function script.windowQuick()
     ui.textColored('Everything else is in the Verve AI app window.', rgbm(0.6, 0.6, 0.6, 1))
 end
 
+-- (0.16.9, owner yes 27 Nov) the setup-screen window: manifest [WINDOW_1] FLAGS = SETUP, its own window so the main window's
+-- [WINDOW_0] is byte-identical to 0.16.8 (0.16.6 put SETUP on the main window and Verve vanished for a user). Off (the default):
+-- one line pointing at the option; on: the compact panel. ac.getAppWindows() names are logged once here so a later build can
+-- hide the window outright with ac.accessAppWindow(name):setVisible(false) (the name format is not documented).
+local setupWinLogged = false
+function script.windowSetup()
+    if not setupWinLogged then
+        setupWinLogged = true
+        pcall(function()
+            for _, w in ipairs(ac.getAppWindows() or {}) do
+                if tostring(w.name):find('Verve') or tostring(w.title):find('Verve') then ac.log('Verve setupwin: name=' .. tostring(w.name) .. ' title=' .. tostring(w.title) .. ' visible=' .. tostring(w.visible)) end
+            end
+        end)
+    end
+    if not G.setupScreen then
+        ui.textWrapped('Verve on the setup screen is off. Turn on "Show Verve on the setup screen" in the Verve AI app window.')
+        return
+    end
+    script.windowQuick()
+end
+
 function script.windowMain()
     ui.pushFont(ui.Font.Title)
     ui.textColored('Verve', rgbm(0.98, 0.85, 0.02, 1))   -- brand yellow (#FBDA06 on near-black)
@@ -1118,6 +1142,7 @@ function script.windowMain()
     end
     toggle('Repair damage on track', 'repairOnTrack', 'When a crashed car is rescued (above). On: its body is repaired (the default). Off: it keeps its damage and pits for repairs like stock AC.')
     toggle('Tactics: set-up passes, late-brake lunges, switchbacks', 'strategy', TIP.strategy)
+    toggle('Show Verve on the setup screen', 'setupScreen', TIP.setupScreen)   -- (0.16.9)
     toggle('Smarter dives', 'smarterDives', TIP.smarterDives)
     -- (0.16, decision 0032) The text now says what the code actually does: races only (which the session gate
     -- enforces), including one left early (T.abort sends it at the next launch), and the install number, which
