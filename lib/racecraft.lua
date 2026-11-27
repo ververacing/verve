@@ -986,7 +986,7 @@ function R.offSwitch(on, gripOn, stockLevel)
                 pcall(physics.setAIThrottleLimit, i, 1.0); pcall(physics.setAITopSpeed, i, 1e9)   -- (no stop-counter write: Verve holds only parked cars, and AC's own post-incident wait is AC's)
                 if cv2.base[i] then pcall(physics.setAIBrakeHint, i, cv2.base[i]) end
                 pcall(physics.setAISplineOffset, i, 0, false)
-                local b = R.baseAggr[i]; if b and b >= 0 then pcall(physics.setAIAggression, i, b) end
+                local b = R.baseAggr[i]; if b and b >= 0 then pcall(physics.setAIAggression, i, b); if R.last[i] then R.last[i].aggr = b end end   -- (0.16.9) the last write IS base now: keep R.last true (watch + aggrPrev)
                 pcall(physics.setAICaution, i, 1.0)
                 cv2.thr[i] = nil; cv2.mvThr[i] = nil; cv2.bg[i] = nil; cv2.mvBg[i] = nil
                 pcall(Drivers.handBack, i, stockLevel and stockLevel(i))
@@ -1011,7 +1011,7 @@ function R.finishHandBack(i, gripOn, behaviourOn, stockLevel)
     if (cv2.bg[i] or cv2.mvBg[i]) and cv2.base[i] then pcall(physics.setAIBrakeHint, i, cv2.base[i]) end
     if R.last[i] then
         pcall(physics.setAISplineOffset, i, 0, false)
-        local b = R.baseAggr[i]; if b and b >= 0 then pcall(physics.setAIAggression, i, b) end
+        local b = R.baseAggr[i]; if b and b >= 0 then pcall(physics.setAIAggression, i, b); R.last[i].aggr = b end   -- (0.16.9) the last write IS base now: keep R.last true (watch + aggrPrev)
         R.last[i].state = 0; R.last[i].yield = false; R.last[i].block = 0
     end
     cv2.thr[i] = nil; cv2.mvThr[i] = nil; cv2.bg[i] = nil; cv2.mvBg[i] = nil; R.topCap[i] = nil

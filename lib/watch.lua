@@ -10,6 +10,7 @@
 
 local Drivers   = require('lib.drivers')
 local Racecraft = require('lib.racecraft')
+local Recovery  = require('lib.recovery')
 
 local W = {}
 W.ENABLED  = true
@@ -34,7 +35,11 @@ function W.update(dt)
     local lvlIdx, aggIdx = {}, {}
     for i = 0, sim.carsCount - 1 do
         local c = ac.getCar(i)
-        if c and c.isAIControlled then
+        -- (0.16.9) not Verve's to watch: a car past the flag (handed back to AC), in the pit lane, or parked by Recovery. Before
+        -- this, every finished car read as a conflict at the flag (26 Nov: 36 of 36 suite rows, 49 of 49 pairs 'is' == base).
+        local skip = c and c.isAIControlled and (c.isRaceFinished or c.isInPitlane or Recovery.isParked(i))
+        if skip then samples[i] = nil end
+        if c and c.isAIControlled and not skip then
             local s = samples[i]
             if not s or now - s.t0 > W.WINDOW then
                 if s and s.n >= 30 then

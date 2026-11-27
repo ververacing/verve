@@ -15,7 +15,7 @@ R.DRIVE_DEV = false       -- (0.16.8) DEV switch, not a user setting: Drive back
 R.GHOST_REJOIN = true     -- (0.16.8) user setting ghostRejoin: a rejoining AI car has collisions off until clear (T1 25 Nov: lap COUNT unaffected, the lap is marked invalid)
 R.GHOST_S = 5.0; R.GHOST_CLEAR_M = 15.0   -- ghost at most GHOST_S s, ended early once no car is within GHOST_CLEAR_M m (after 1 s)
 R.DRIVE_CAP_KMH = 50; R.DRIVE_THROTTLE = 0.6; R.DRIVE_NOPROG_S = 12; R.DRIVE_MAX_S = 30; R.DRIVE_HOLD_MAX_S = 8; R.DRIVE_EDGE_M = 8.0   -- Drive back (see R.driveBack)
-R.SPREAD_DROPS = true     -- (0.16.9 draft, owner yes 25 Nov) DEV off switch, not a user setting: a drop within DROP_NEAR (18 m) of another
+R.SPREAD_DROPS = true     -- (0.16.8, owner yes 25 Nov) DEV off switch, not a user setting: a drop within DROP_NEAR (18 m) of another
                           -- car's drop in the last 3 s steps back (18-63 m per car, up to 3 steps; car 0: one step, only under 4.5 m)
 R.spreadRecent = {}; R.spreadN = 0; R.spreadLog = {}   -- (SPREAD_DROPS; NOT R.recentDrops, which is the diagnostics accessor below) the last 3 s of drops {i, t, prog}; spreads done; their rows
 R.orderHeldCar = {}       -- (rc2) a held drop counts once in R.orderHeldN
