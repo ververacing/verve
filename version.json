@@ -1,5 +1,5 @@
 {
   "version": "0.16.8",
   "url": "https://github.com/ververacing/verve/releases/latest",
-  "summary": "Crashed cars: smarter Reposition that keeps the lap, keeps the running order and spreads out cars reset together; an optional ghosted rejoin. Reset my car can be bound to a key."
+  "summary": "Verve on the setup screen (optional, off by default), with the driver section. Fixed a false watch note after the flag. A stutter tip in the help."
 }

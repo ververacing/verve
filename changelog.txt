@@ -1,3 +1,13 @@
+0.16.9
+- Setup screen: Verve can show a small panel on the setup screen before a race, with the quick settings and the driver section (pick a
+  driver for each grid slot there, the same picks as in the Verve AI app window). It is its own window, so the main window is unchanged.
+  Off by default: turn on "Show Verve on the setup screen" in the Verve AI app window.
+- Fixed: after the chequered flag, Verve could report that something else was changing the AI. Finished cars, cars in the pit lane and
+  cars Verve has parked are no longer watched.
+- Help: a troubleshooting line for stutter or "99% CPU occupancy" (cap your frame rate; a "Slow script" line naming Verve means CSP noticed
+  a stall while Verve was running, not that Verve caused it).
+- Crashed cars: still Reposition or Off. Drive back is still in testing and is not in this version.
+
 0.16.8
 - Crashed cars: Reposition is smarter. A car stopped late in the lap is sent back to keep its lap (as before), never
   lands ahead of a car that was ahead of it, and cars reset at the same moment are spread out instead of landing on top

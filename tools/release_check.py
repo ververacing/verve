@@ -189,7 +189,23 @@ RELEASE_EXCEPTIONS = {"v0.16.6": dict(
     numstat={"manifest.ini": (1, 1)},
     gate_row="rc0167b_mon_1",
     reason="owner decision 19 Nov 2026: hotfix; only change from 0.16.6 is withdrawing the SETUP window flag "
-           "(back to the 0.16.5 manifest line); one error-gate race")}
+           "(back to the 0.16.5 manifest line); one error-gate race"),
+    # (v0.16.9) OWNER DECISION 28 Nov 2026, the owner's own words ("i want to launch this one asap. can we push it ahead? and then you can
+    # keep the suite race test running"; chose "Publish now with an exception"): ship before the 36-row release suite (rc0169m / rc0169h,
+    # frozen prereg 637bbb19) completes. When the hold landed, 9 of 36 rows were done (5 base, 4 head), every per-row gate OK. The
+    # suite's "not worse" check (item 3) was NOT run for this release, nor freshness / completeness: they are EXEMPT, not passed. The suite
+    # resumes after the release as an after-release check, and any problem goes to the owner. The runtime is rel-0169 58545e8 (v0.16.8 + the setup-screen window,
+    # the watch fix, the applyTemps hoist, HIDDEN_ONLINE on both windows), rebuilt and checked by verve-47; the setup screen and driver section checked by the owner on PC1 on a test build.
+    "v0.16.9": dict(
+    base="5a27c3315fdce9647b46201c6f1a628a5ebe16df",
+    blobs={"Verve.lua": "55ec2e6a2cc2b6dbe625266d1f10a65dbfba95c3", "lib": "da2c79d6952a6b185d0c47decff1347be77f19c7",
+           "manifest.ini": "09aacce4fd8b88c01d727f4b5e19e6c37495dd8f"},
+    numstat={"Verve.lua": (58, 20), "lib/racecraft.lua": (2, 2), "lib/recovery.lua": (9, 6), "lib/watch.lua": (6, 1),
+             "manifest.ini": (10, 0)},
+    gate_row="rc0169h_mon_1",
+    reason="owner decision 28 Nov 2026: ship before the release suite completes; 9 of 36 rows done, every per-row gate OK; "
+           "the suite 'not worse' check was NOT run for this release; the suite resumes after the release; "
+           "the setup screen and driver section checked by the owner on PC1 on a test build; one error-gate row")}
 REL_EXC_PINNED = True     # every pin is checked (selftest seeds False)
 
 
@@ -1205,18 +1221,18 @@ def rule_checks():
     if not m or m.group(2) != "sgfnk":
         f.append("SUITE_RE does not read sgfnk as its own cell (got %r)" % (m and m.group(2)))
 
-    # (v0.16.6, v0.16.7) the named release exceptions: exactly these, each bound to its own version, tree and diff only
-    if sorted(RELEASE_EXCEPTIONS) != ["v0.16.6", "v0.16.7"]:
-        f.append("release exceptions are not exactly [v0.16.6, v0.16.7]: %s" % sorted(RELEASE_EXCEPTIONS))
-    for key, other in (("v0.16.6", "v0.16.7"), ("v0.16.7", "v0.16.6")):
+    # (v0.16.6, v0.16.7, v0.16.9) the named release exceptions: exactly these, each bound to its own version, tree and diff only
+    if sorted(RELEASE_EXCEPTIONS) != ["v0.16.6", "v0.16.7", "v0.16.9"]:
+        f.append("release exceptions are not exactly [v0.16.6, v0.16.7, v0.16.9]: %s" % sorted(RELEASE_EXCEPTIONS))
+    for key, other in (("v0.16.6", "v0.16.7"), ("v0.16.7", "v0.16.9"), ("v0.16.9", "v0.16.6")):
         ver = key[1:]
         ek = RELEASE_EXCEPTIONS.get(key) or {}
         pb, pn = dict(ek.get("blobs") or {}), dict(ek.get("numstat") or {})
         if release_exception_problem(key, ver, pb, pn) is not None:
             f.append("the %s release exception refuses its own pinned tree" % key)
         eo = RELEASE_EXCEPTIONS.get(other) or {}
-        for what, args in (("another version", (key, "0.16.9", pb, pn)),
-                           ("an unnamed key", ("v0.16.9", "0.16.9", pb, pn)),
+        for what, args in (("another version", (key, "0.17.0", pb, pn)),
+                           ("an unnamed key", ("v0.17.0", "0.17.0", pb, pn)),
                            ("a changed lib tree", (key, ver, dict(pb, lib="0" * 40), pn)),
                            ("an extra changed file", (key, ver, pb, dict(pn, **{"lib/racecraft.lua": (1, 1)}))),
                            ("the other release's tree", (key, ver, dict(eo.get("blobs") or {}), pn))):
