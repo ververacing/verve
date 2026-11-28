@@ -81,6 +81,11 @@ If you have assigned driver profiles, a profiled car sets its own pace and **ign
 expect the quickest driver in a class to run at the level you chose and the rest to sit below it. If you have
 not assigned any, every car follows the slider — see "Before you race" above for what each level means.
 
+**The game stutters, or the log says "99% CPU occupancy" or names Verve in a "Slow script" line.**
+Cap your frame rate (for example at 60, or at your screen's refresh rate) and close background apps that run
+embedded web views. Verve's name in a "Slow script" log line means CSP noticed a stall while Verve was running,
+not that Verve caused it.
+
 **The app does not appear, or every car sits still at the lights.**
 That is Verve failing to load rather than a racing problem. Check CSP's Lua log for an error on startup, and
 make sure you copied the whole `Verve` folder, `lib` included.

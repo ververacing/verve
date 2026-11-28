@@ -524,12 +524,15 @@ local apiLogged = false     -- one-time log of which reposition API this CSP bui
 -- Re-apply saved tyre temperatures. A single call right after setCarPosition didn't stick (the logs
 -- still showed 12 °C on every repositioned car): the teleport's own reset lands on a later physics
 -- step. So we schedule the temperatures and push them every frame for TEMP_HOLD seconds.
+-- (0.16.9) the body is a named function, so a repositioned car's TEMP_HOLD re-apply no longer builds a new closure every frame.
+-- Behaviour-identical: same calls, same order, same pcall protection.
+local function setTemps(i, temps)
+    for k = 0, 3 do
+        if temps[k] then physics.setTyresTemperature(i, (type(R.TEMP_WHEELS) == 'table' and R.TEMP_WHEELS[k + 1]) or WHEEL_BITS[k], temps[k], 15) end   -- 15 = every layer + core
+    end
+end
 local function applyTemps(i, temps)
-    local ok, err = pcall(function()
-        for k = 0, 3 do
-            if temps[k] then physics.setTyresTemperature(i, (type(R.TEMP_WHEELS) == 'table' and R.TEMP_WHEELS[k + 1]) or WHEEL_BITS[k], temps[k], 15) end   -- 15 = every layer + core
-        end
-    end)
+    local ok, err = pcall(setTemps, i, temps)
     if not ok and not tyreErrLogged then
         tyreErrLogged = true
         pcall(function() ac.log('Verve: setTyresTemperature failed: ' .. tostring(err)) end)
