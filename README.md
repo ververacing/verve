@@ -83,8 +83,8 @@ not assigned any, every car follows the slider — see "Before you race" above f
 
 **The game stutters, or the log says "99% CPU occupancy" or names Verve in a "Slow script" line.**
 Cap your frame rate (for example at 60, or at your screen's refresh rate) and close background apps that run
-embedded web views. Verve's name in a "Slow script" log line means CSP noticed a stall while Verve was running,
-not that Verve caused it.
+embedded web views. Verve's name in a "Slow script" log line means CSP noticed a stall while Verve was running.
+On its own it does not show that Verve caused it.
 
 **The app does not appear, or every car sits still at the lights.**
 That is Verve failing to load rather than a racing problem. Check CSP's Lua log for an error on startup, and
