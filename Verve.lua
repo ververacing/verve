@@ -957,6 +957,36 @@ local function classOverrideList()
     end
 end
 
+-- (0.16.9, owner 27 Nov: "Yes driver section in panel as soon as we can") the driver-grid section, ONE function for both windows:
+-- windowMain calls drawDriverGrid(false) (exactly the widgets it drew before), windowSetup calls drawDriverGrid(true) (one short line
+-- instead of the long explanation). Both read and write Drivers, so the two windows always show the same picks.
+local function drawDriverGrid(compact)
+    ui.textColored('Drivers (per grid slot)', rgbm(0.6, 0.6, 0.6, 1))
+    if compact then
+        ui.textWrapped('A driver for each grid slot: its pace, aggression and risk. The same picks as the Verve AI app window.')
+    else
+        ui.textWrapped('Give any individual racer its own driver -- a real racer or a generic archetype -- and each grid slot is separate, so even a grid of identical cars can be all different drivers. Each gets that driver\'s pace, aggression and risk: a driver sets the car\'s pace outright (Rookie = difficulty 80, Midfielder = 90, Veteran about 98, the fastest real drivers 99-100), and the difficulty slider sets cars without a driver. Kept through a race weekend on the same grid; a new grid starts fresh. Tip: pause on the grid with ESC to set up, or just hit Randomize.')
+    end
+    if Career.active then
+        ui.textColored('Career event: driver profiles are off. The career difficulty curve sets the field (see Options).', rgbm(0.8, 0.7, 0.4, 1))
+        ui.textColored(Difficulty.describe(), rgbm(0.6, 0.6, 0.6, 1))
+    else
+        if ui.button('Randomize driver grid') then Drivers.randomizeGrid() end
+        if ui.itemHovered() then ui.setTooltip('Assign every AI car a unique driver from its class (overflow uses the Rookie / Midfielder / Veteran archetypes). Kept through a race weekend on the same grid (practice, qualifying, race); a different grid starts fresh.') end
+        ui.sameLine()
+        if ui.button('Clear drivers') then Drivers.clearAll() end
+        if ui.button('All Rookies') then Drivers.fillGrid('arch_rookie') end
+        if ui.itemHovered() then ui.setTooltip('Give every AI car the Rookie profile. Use Randomize or Clear to undo.') end
+        ui.sameLine()
+        if ui.button('All Midfielders') then Drivers.fillGrid('arch_midfield') end
+        if ui.itemHovered() then ui.setTooltip('Give every AI car the Midfielder profile.') end
+        ui.sameLine()
+        if ui.button('All Veterans') then Drivers.fillGrid('arch_veteran') end
+        if ui.itemHovered() then ui.setTooltip('Give every AI car the Veteran profile.') end
+        driverGridList()
+    end
+end
+
 -- (0.16.1, community ask: "would be nice if it showed up on the setup menu") the few settings people change before a race, in
 -- one compact panel: the main window's settings panel (manifest FUNCTION_SETTINGS + FLAGS SETTINGS, the gear icon) and the
 -- setup-screen window if CSP shows one there. Same keys, same tooltips (TIP) as the main window.
@@ -1006,6 +1036,8 @@ function script.windowSetup()
         return
     end
     script.windowQuick()
+    ui.separator()               -- (0.16.9) the driver grid, compact (the same picks as the main window)
+    drawDriverGrid(true)
 end
 
 function script.windowMain()
@@ -1177,26 +1209,7 @@ function script.windowMain()
 
     ui.newLine()
     ui.separator()
-    ui.textColored('Drivers (per grid slot)', rgbm(0.6, 0.6, 0.6, 1))
-    ui.textWrapped('Give any individual racer its own driver -- a real racer or a generic archetype -- and each grid slot is separate, so even a grid of identical cars can be all different drivers. Each gets that driver\'s pace, aggression and risk: a driver sets the car\'s pace outright (Rookie = difficulty 80, Midfielder = 90, Veteran about 98, the fastest real drivers 99-100), and the difficulty slider sets cars without a driver. Kept through a race weekend on the same grid; a new grid starts fresh. Tip: pause on the grid with ESC to set up, or just hit Randomize.')
-    if Career.active then
-        ui.textColored('Career event: driver profiles are off. The career difficulty curve sets the field (see Options).', rgbm(0.8, 0.7, 0.4, 1))
-        ui.textColored(Difficulty.describe(), rgbm(0.6, 0.6, 0.6, 1))
-    else
-        if ui.button('Randomize driver grid') then Drivers.randomizeGrid() end
-        if ui.itemHovered() then ui.setTooltip('Assign every AI car a unique driver from its class (overflow uses the Rookie / Midfielder / Veteran archetypes). Kept through a race weekend on the same grid (practice, qualifying, race); a different grid starts fresh.') end
-        ui.sameLine()
-        if ui.button('Clear drivers') then Drivers.clearAll() end
-        if ui.button('All Rookies') then Drivers.fillGrid('arch_rookie') end
-        if ui.itemHovered() then ui.setTooltip('Give every AI car the Rookie profile. Use Randomize or Clear to undo.') end
-        ui.sameLine()
-        if ui.button('All Midfielders') then Drivers.fillGrid('arch_midfield') end
-        if ui.itemHovered() then ui.setTooltip('Give every AI car the Midfielder profile.') end
-        ui.sameLine()
-        if ui.button('All Veterans') then Drivers.fillGrid('arch_veteran') end
-        if ui.itemHovered() then ui.setTooltip('Give every AI car the Veteran profile.') end
-        driverGridList()
-    end
+    drawDriverGrid(false)
     ui.newLine()
     ui.textColored('Car class (per model -- physics)', rgbm(0.6, 0.6, 0.6, 1))
     ui.textWrapped('Auto-detected from each car and drives its physics (warm-up, wet, mistakes). Override if it guesses wrong -- applies to every car of that model.')
