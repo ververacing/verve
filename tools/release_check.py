@@ -724,7 +724,7 @@ def check_release_exception(rep, rows, key, head):
     csp = csp_log_lines(lab, stamp_of(r))
     v, d = error_verdict(last_rcerr(r.get("file")), csp)
     {"PASS": rep.ok, "FAIL": rep.fail}.get(v, rep.refuse)("errors", "%s (%s): %s" % (lab, "/".join(sorted(x[:7] for _, x in ran)), d))
-    win = [x.strip() for x in (csp or []) if "App is loaded" in x and "Verve'" in x and "windows: " in x]
+    win = [x.strip() for x in (csp or []) if "App is loaded" in x and ("Verve'" in x or "Verve`" in x) and "windows: " in x]   # (0.16.9) CSP 4169 quotes the path with a backtick, 3465 with a straight quote
     if win and not win[0].rstrip().endswith("windows: 0"):
         rep.ok("window registered", "%s: %s" % (lab, win[0][-110:]))
     else:
