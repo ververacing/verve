@@ -327,8 +327,43 @@ local function detectRestart(sim, dt)
     end
 end
 
+-- (0.16.10, owner 30 Nov: "How can we make sure the ticked box in the main Verve screen actually makes the verve pop up show in the
+-- Setup screen?") Once the setup-screen panel is closed, CSP saves it as closed ([OPENED_WINDOWS] IMGUI_LUA_<folder>_setup=0 in
+-- imgui_settings.ini) and the new setup screen has no app bar to reopen it, so windowSetup was never called again. Verve now opens it
+-- itself: when "Show Verve on the setup screen" is ticked (and closes it when unticked), once at load, and at every session start, so
+-- a panel the user closed comes back next race. ac.accessAppWindow(name):setVisible(bool) (CSP lua-sdk ac_apps lib.lua: 4169 11401-11418,
+-- 3465 16921-16938). The window name is IMGUI_LUA_<app folder>_<manifest ID>, so it is built from this script's own folder (a renamed
+-- folder renames the window). Every call is pcall'd: without the accessor it falls back to 0.16.9's behaviour, with one log line.
+local setupWin = { name = nil, logged = {}, last = nil }
+local function setupWinName()
+    if setupWin.name then return setupWin.name end
+    local folder = nil
+    pcall(function() local d = (ac.dirname and ac.dirname()) or __dirname; folder = tostring(d or ''):gsub('[/\\]+$', ''):match('([^/\\]+)$') end)
+    setupWin.name = 'IMGUI_LUA_' .. ((folder and folder ~= '') and folder or 'Verve') .. '_setup'
+    return setupWin.name
+end
+local function setupWinLog(key, line)
+    if setupWin.logged[key] then return end
+    setupWin.logged[key] = true
+    pcall(function() ac.log('Verve setupwin: ' .. line) end)
+end
+local function applySetupWindow(on, why)
+    local ok, err = pcall(function()
+        if type(ac.accessAppWindow) ~= 'function' then setupWinLog('noapi', 'no ac.accessAppWindow on this CSP; the panel opens only as CSP last saved it'); return end
+        local w = ac.accessAppWindow(setupWinName())
+        if not w or not w:valid() then setupWinLog('nowin', 'window ' .. setupWinName() .. ' not found (' .. why .. ')'); return end
+        if w:visible() ~= on then
+            w:setVisible(on)
+            pcall(function() ac.log(string.format('Verve setupwin: %s %s (%s)', setupWinName(), on and 'shown' or 'hidden', why)) end)
+        end
+    end)
+    if not ok then setupWinLog('err', 'setVisible failed: ' .. tostring(err)) end
+end
+
 function script.update(dt)
     local tFrame0 = os.preciseClock and os.preciseClock() or os.clock()
+    -- (0.16.10) the setup-screen panel follows the tick-box: on a change, and once at load (setupWin.last starts nil)
+    if setupWin.last ~= (G.setupScreen == true) then setupWin.last = (G.setupScreen == true); applySetupWindow(setupWin.last, 'setting') end
     -- (0.16.8) the Reset my car bind: the same call as the window button, so the same guards apply (car 0 only, and
     -- R.forceRecover refuses a manual press on the pre-session / setup screen). Works with the window closed.
     if resetBind and not cspStoodDown then
@@ -830,6 +865,7 @@ ac.onSessionStart(function()
     -- harness: every session of a weekend needs its own Drive press + autopilot arming
     fieldMoved, racedT = false, 0
     sessionReset()
+    if G.setupScreen then applySetupWindow(true, 'session start') end   -- (0.16.10) a closed panel comes back next race while the setting is on
 end)
 
 -- ------------------------------- UI -------------------------------
@@ -849,7 +885,7 @@ local TIP = {
     recoveryMode = 'What Verve does with a crashed or stuck AI car. Reposition: it repairs the car and puts it back on the track (the default). Off: crashed cars are left to the game, as in stock AC.',
     ghostRejoin = 'A car rejoining after a crash passes through other cars for up to 5 seconds, until it is clear, so a rejoin cannot cause a second crash. The rejoining car\'s lap is marked invalid, which can affect its best lap.',
     strategy = 'Planned manoeuvres on top of the reactive racecraft, per class (a GT driver out-brakes, a formula driver sets it up on the straight, a stock car slingshots). On at any difficulty whenever this is ticked; each car\'s own pace decides how much of the playbook it uses (a Rookie never switchbacks, a Veteran does).',
-    setupScreen = 'Shows a compact Verve panel (the quick settings) on the setup screen before a race. Off by default: Verve\'s own window is not affected either way.',
+    setupScreen = 'Shows a compact Verve panel (the quick settings) on the setup screen before a race. Off by default: Verve\'s own window is not affected either way. If you close the panel, it comes back at the next race while this is on.',
     smarterDives = 'Smarter dives: the AI only dives up the inside from close behind, about two and a half car lengths, so fewer hopeless lunges and tighter lines at the apex. In our tests a little more contact overall. Off = today\'s behaviour.',
 }
 
@@ -1019,8 +1055,8 @@ end
 
 -- (0.16.9, owner yes 27 Nov) the setup-screen window: manifest [WINDOW_1] FLAGS = SETUP, its own window so the main window's
 -- [WINDOW_0] is byte-identical to 0.16.8 (0.16.6 put SETUP on the main window and Verve vanished for a user). Off (the default):
--- one line pointing at the option; on: the compact panel. ac.getAppWindows() names are logged once here so a later build can
--- hide the window outright with ac.accessAppWindow(name):setVisible(false) (the name format is not documented).
+-- one line pointing at the option; on: the compact panel. ac.getAppWindows() names are logged once here. (0.16.10) applySetupWindow
+-- (above script.update) shows / hides this window with ac.accessAppWindow(name):setVisible; the name is IMGUI_LUA_<folder>_setup.
 local setupWinLogged = false
 function script.windowSetup()
     if not setupWinLogged then
