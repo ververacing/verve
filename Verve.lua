@@ -335,6 +335,11 @@ end
 -- Not at session start: that fires on track, where a reopened panel could cover the driving view (verve-47, 30 Nov). ac.accessAppWindow(name):setVisible(bool) (CSP lua-sdk ac_apps lib.lua: 4169 11401-11418,
 -- 3465 16921-16938). The window name is IMGUI_LUA_<app folder>_<manifest ID>, so it is built from this script's own folder (a renamed
 -- folder renames the window). Every call is pcall'd: without the accessor it falls back to 0.16.9's behaviour, with one log line.
+-- (fix3, 30 Nov) PC1 showed accessAppWindow cannot reach this window ("window IMGUI_LUA_Verve_setup not found"; ac.getAppWindows()
+-- never lists it). So the app's OWN-window API goes first: ac.isWindowOpen(windowID) / ac.setWindowOpen(windowID, opened), by the
+-- manifest window ID 'setup' (CSP 4169 lib.lua 16043-16046 / 16064-16067; 3465 15013), as CSP's Mumble app does with 'main'
+-- (MumbleWrapper.lua 1091-1103). UNTESTED on a FLAGS = SETUP window. accessAppWindow is kept only as the fallback when
+-- setWindowOpen is missing or errors. Plan B, not built: ac.onOpenMainMenu (4112-4115), ui.onExclusiveHUD 'menu' (14576-14590).
 local setupWin = { name = nil, logged = {}, last = nil, inMenu = false }
 local function setupWinName()
     if setupWin.name then return setupWin.name end
@@ -349,6 +354,18 @@ local function setupWinLog(key, line)
     pcall(function() ac.log('Verve setupwin: ' .. line) end)
 end
 local function applySetupWindow(on, why)
+    if type(ac.setWindowOpen) == 'function' then
+        local okO, errO = pcall(function()
+            local before = ac.isWindowOpen and ac.isWindowOpen('setup')
+            if before ~= on then ac.setWindowOpen('setup', on) end
+            local after = ac.isWindowOpen and ac.isWindowOpen('setup')
+            -- (test build) one line per call, with the state before and after
+            pcall(function() ac.log(string.format('Verve setupwin: setWindowOpen setup %s (%s), isWindowOpen before %s after %s',
+                tostring(on), why, tostring(before), tostring(after))) end)
+        end)
+        if okO then return end
+        setupWinLog('openerr', 'setWindowOpen failed, trying accessAppWindow: ' .. tostring(errO))
+    end
     local ok, err = pcall(function()
         if type(ac.accessAppWindow) ~= 'function' then setupWinLog('noapi', 'no ac.accessAppWindow on this CSP; the panel opens only as CSP last saved it'); return end
         local w = ac.accessAppWindow(setupWinName())
