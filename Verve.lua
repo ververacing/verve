@@ -338,7 +338,7 @@ end
 -- (fix3, 30 Nov) PC1 showed accessAppWindow cannot reach this window ("window IMGUI_LUA_Verve_setup not found"; ac.getAppWindows()
 -- never lists it). So the app's OWN-window API goes first: ac.isWindowOpen(windowID) / ac.setWindowOpen(windowID, opened), by the
 -- manifest window ID 'setup' (CSP 4169 lib.lua 16043-16046 / 16064-16067; 3465 15013), as CSP's Mumble app does with 'main'
--- (MumbleWrapper.lua 1091-1103). UNTESTED on a FLAGS = SETUP window. accessAppWindow is kept only as the fallback when
+-- (MumbleWrapper.lua 1091-1103). Checked on PC1 1 Dec on CSP 4169 (before false, after true). accessAppWindow is the fallback when
 -- setWindowOpen is missing or errors. Plan B, not built: ac.onOpenMainMenu (4112-4115), ui.onExclusiveHUD 'menu' (14576-14590).
 local setupWin = { name = nil, logged = {}, last = nil, inMenu = false }
 local function setupWinName()
@@ -359,7 +359,7 @@ local function applySetupWindow(on, why)
             local before = ac.isWindowOpen and ac.isWindowOpen('setup')
             if before ~= on then ac.setWindowOpen('setup', on) end
             local after = ac.isWindowOpen and ac.isWindowOpen('setup')
-            -- (test build) one line per call, with the state before and after
+            -- one line per apply (only on a tick change or a setup-screen entry), with the state before and after
             pcall(function() ac.log(string.format('Verve setupwin: setWindowOpen setup %s (%s), isWindowOpen before %s after %s',
                 tostring(on), why, tostring(before), tostring(after))) end)
         end)
@@ -1080,7 +1080,7 @@ end
 -- (0.16.9, owner yes 27 Nov) the setup-screen window: manifest [WINDOW_1] FLAGS = SETUP, its own window so the main window's
 -- [WINDOW_0] is byte-identical to 0.16.8 (0.16.6 put SETUP on the main window and Verve vanished for a user). Off (the default):
 -- one line pointing at the option; on: the compact panel. ac.getAppWindows() names are logged once here. (0.16.10) applySetupWindow
--- (above script.update) shows / hides this window with ac.accessAppWindow(name):setVisible; the name is IMGUI_LUA_<folder>_setup.
+-- (above script.update) opens / closes this window with ac.setWindowOpen('setup', on), ac.accessAppWindow as the fallback.
 local setupWinLogged = false
 function script.windowSetup()
     if not setupWinLogged then
