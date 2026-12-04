@@ -1,5 +1,5 @@
 {
   "version": "0.16.9",
   "url": "https://github.com/ververacing/verve/releases/latest",
-  "summary": "Verve on the setup screen (optional, off by default), with the driver section. Fixed a false watch note after the flag. A stutter tip in the help."
+  "summary": "Fixed: the setup-screen panel can always come back when its box is ticked."
 }

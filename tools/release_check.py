@@ -205,7 +205,22 @@ RELEASE_EXCEPTIONS = {"v0.16.6": dict(
     gate_row="rc0169h_mon_1",
     reason="owner decision 28 Nov 2026: ship before the release suite completes; 9 of 36 rows done, every per-row gate OK; "
            "the suite 'not worse' check was NOT run for this release; the suite resumes after the release; "
-           "the setup screen and driver section checked by the owner on PC1 on a test build; one error-gate row")}
+           "the setup screen and driver section checked by the owner on PC1 on a test build; one error-gate row"),
+    # (v0.16.10) OWNER DECISION 30 Nov 2026: "yes to exception", the owner's own words in BTeam's chat, and the same words in verve-47's
+    # chat, relayed. A UI-only fix to the setup-screen window: Verve.lua only, no lib/, manifest or default change. The release suite was
+    # NOT run for 0.16.10: freshness / completeness / not worse are EXEMPT, not passed. The fix (ac.setWindowOpen('setup'), the app's own-
+    # window API) was checked by verve-47 (rebuild and stub test) and by the owner on PC1 (4 steps, 1 Dec, CSP 4169) on 178333e, whose code
+    # is identical to bcdebaf (comments only). Error-gate row rc01610_mon_1 ran on bcdebaf on PC #2, 4 Dec, gate OK. The 0.16.10 suite
+    # (36 rows, base v0.16.9) runs after the release as the after-release check.
+    "v0.16.10": dict(
+    base="a961ef29e9f32af3594d1b23bd2d2f404024b8d0",
+    blobs={"Verve.lua": "e33ce0bafdc693c2076df3a013dec8c82fa2febb", "lib": "1cf9056e2f77c955082c5557a52794f5db5f87e2",
+           "manifest.ini": "3a45349a36a896e7233b80760257effd9eb47aec"},
+    numstat={"Verve.lua": (63, 3)},
+    gate_row="rc01610_mon_1",
+    reason="owner decision 30 Nov 2026: a UI-only fix to the setup-screen window (Verve.lua only, no lib/ or default change); "
+           "the release suite was NOT run for 0.16.10; checked by verve-47 (rebuild and stub test) and by the owner on PC1: "
+           "the owner's 4-step check on PC1, 1 Dec, CSP 4169, on the PC1-tested build 178333e (code identical to bcdebaf)")}
 REL_EXC_PINNED = True     # every pin is checked (selftest seeds False)
 
 
@@ -1221,10 +1236,10 @@ def rule_checks():
     if not m or m.group(2) != "sgfnk":
         f.append("SUITE_RE does not read sgfnk as its own cell (got %r)" % (m and m.group(2)))
 
-    # (v0.16.6, v0.16.7, v0.16.9) the named release exceptions: exactly these, each bound to its own version, tree and diff only
-    if sorted(RELEASE_EXCEPTIONS) != ["v0.16.6", "v0.16.7", "v0.16.9"]:
-        f.append("release exceptions are not exactly [v0.16.6, v0.16.7, v0.16.9]: %s" % sorted(RELEASE_EXCEPTIONS))
-    for key, other in (("v0.16.6", "v0.16.7"), ("v0.16.7", "v0.16.9"), ("v0.16.9", "v0.16.6")):
+    # (v0.16.6, v0.16.7, v0.16.9, v0.16.10) the named release exceptions: exactly these, each bound to its own version, tree and diff only
+    if sorted(RELEASE_EXCEPTIONS) != ["v0.16.10", "v0.16.6", "v0.16.7", "v0.16.9"]:
+        f.append("release exceptions are not exactly [v0.16.10, v0.16.6, v0.16.7, v0.16.9]: %s" % sorted(RELEASE_EXCEPTIONS))
+    for key, other in (("v0.16.6", "v0.16.7"), ("v0.16.7", "v0.16.9"), ("v0.16.9", "v0.16.10"), ("v0.16.10", "v0.16.6")):
         ver = key[1:]
         ek = RELEASE_EXCEPTIONS.get(key) or {}
         pb, pn = dict(ek.get("blobs") or {}), dict(ek.get("numstat") or {})

@@ -1,3 +1,7 @@
+0.16.10
+- Fixed: the setup-screen panel can always come back. Ticking "Show Verve on the setup screen" opens it, and if you close it, it opens
+  again the next time the setup screen appears while the box is ticked.
+
 0.16.9
 - Setup screen: Verve can show a small panel on the setup screen before a race, with the quick settings and the driver section (pick a
   driver for each grid slot there, the same picks as in the Verve AI app window). It is its own window, so the main window is unchanged.
