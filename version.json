@@ -1,5 +1,5 @@
 {
-  "version": "0.16.9",
+  "version": "0.16.10",
   "url": "https://github.com/ververacing/verve/releases/latest",
   "summary": "Fixed: the setup-screen panel can always come back when its box is ticked."
 }
